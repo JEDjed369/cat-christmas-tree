@@ -1,0 +1,13 @@
+{
+  "name": "cat-christmas-tree",
+  "private": true,
+  "scripts": {
+    "build": "python build.py",
+    "test": "node tests/smoke.test.js && node tests/interact.test.js && node tests/audio.test.js"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "playwright-core": "1.58",
+    "three": "^0.187.0"
+  }
+}
