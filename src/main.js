@@ -922,7 +922,7 @@ const $ = (id) => document.getElementById(id);
 const spellPanel = $('spellPanel'), spellInput = $('spellInput'), drawCv = $('drawCv'), drawUi = $('drawUi');
 function toggleSpell(open) {
   const o = open ?? !spellPanel.classList.contains('show');
-  if (o) exitDraw();
+  if (o) { closeBlessing(); exitDraw(); }
   spellPanel.classList.toggle('show', o); $('spellBtn').classList.toggle('on', o);
   if (o) setTimeout(() => spellInput.focus(), 30); else spellInput.blur();
 }
@@ -946,7 +946,7 @@ const dctx = drawCv.getContext('2d');
 let drawing = false, stroke = [], drawOn = false;
 function sizeDraw() { drawCv.width = innerWidth * PR; drawCv.height = innerHeight * PR; drawCv.style.width = innerWidth + 'px'; drawCv.style.height = innerHeight + 'px'; }
 function enterDraw() {
-  toggleSpell(false); drawOn = true; controls.enabled = false; sizeDraw(); dctx.clearRect(0, 0, drawCv.width, drawCv.height);
+  toggleSpell(false); closeBlessing(); drawOn = true; controls.enabled = false; sizeDraw(); dctx.clearRect(0, 0, drawCv.width, drawCv.height);
   drawCv.classList.add('show'); drawCv.classList.remove('fade'); drawUi.classList.add('show'); $('drawBtn').classList.add('on');
 }
 function exitDraw() {
@@ -977,10 +977,128 @@ const endStroke = () => {
   if (drawPath(stroke, true)) exitDraw(); else { stroke = []; paintStroke(); }
 };
 drawCv.addEventListener('pointerup', endStroke); drawCv.addEventListener('pointercancel', endStroke);
-addEventListener('keydown', (e) => { if (e.key === 'Escape') { exitDraw(); toggleSpell(false); } });
+addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeBlessing(); exitDraw(); toggleSpell(false); } });
 addEventListener('resize', () => { if (drawOn) { sizeDraw(); paintStroke(); } });
 
-window.__tree = { audio: audioState, setMode, fireworks, controls, camera, starRoot, show: () => SHOW, mode: () => modeTo, spellText, drawPath, hop, pushAt, pickAt, frogs, frogScreen: (i) => { world.updateMatrixWorld(); _w.copy(frogs[i].position).applyMatrix4(world.matrixWorld).project(camera); return [(_w.x + 1) * 0.5 * innerWidth, (1 - _w.y) * 0.5 * innerHeight]; } };
+// --- UI: blessing letter with a typewriter reveal ---
+const BLESS_LINES = [
+  '把时间、日子和温度都装进这份小礼物里：',
+  '愿你每一刻都被惦记，',
+  '每一天都有好心情，',
+  '每一度都是暖意。',
+  '',
+  '圣诞快乐！',
+];
+const BLESS_SIGN = '巧玲';
+const BLESS_TYPE_MS = 82;
+const blessEl = $('blessing'), blessCard = $('blessCard'), blessLinesEl = $('blessLines'), blessSignEl = $('blessSign');
+const blessBtn = $('blessBtn'), blessClose = $('blessClose');
+const blessQueue = [], blessSignChars = [];
+let blessOpen = false, blessDone = true, blessTimer = 0, blessCursor = null;
+function blessPause(ch, endOfLine) {
+  let ms = BLESS_TYPE_MS;
+  if ('，、：；'.includes(ch)) ms += 130;
+  else if ('。！？'.includes(ch)) ms += 240;
+  if (endOfLine) ms += 110;
+  return ms;
+}
+function buildBlessing() {
+  blessQueue.length = 0; blessSignChars.length = 0;
+  blessLinesEl.textContent = ''; blessSignEl.textContent = '';
+  BLESS_LINES.forEach((line, li) => {
+    const row = document.createElement('div');
+    row.className = 'bl-line' + (li === BLESS_LINES.length - 1 ? ' wish' : '');
+    const chars = Array.from(line);
+    chars.forEach((ch, ci) => {
+      const span = document.createElement('span');
+      span.className = 'bl-ch'; span.textContent = ch;
+      row.appendChild(span);
+      blessQueue.push({ el: span, wait: blessPause(ch, ci === chars.length - 1) });
+    });
+    blessLinesEl.appendChild(row);
+  });
+  Array.from(BLESS_SIGN).forEach((ch) => {
+    const span = document.createElement('span');
+    span.className = 'bl-sign-ch'; span.textContent = ch;
+    blessSignEl.appendChild(span); blessSignChars.push(span);
+  });
+}
+function showAllBlessing() {
+  clearTimeout(blessTimer);
+  blessQueue.forEach((q) => q.el.classList.add('on'));
+  blessSignChars.forEach((s) => s.classList.add('on'));
+  if (blessCursor) { blessCursor.remove(); blessCursor = null; }
+  blessDone = true;
+}
+function startBlessing() {
+  clearTimeout(blessTimer);
+  blessQueue.forEach((q) => q.el.classList.remove('on'));
+  blessSignChars.forEach((s) => s.classList.remove('on'));
+  if (blessCursor) { blessCursor.remove(); blessCursor = null; }
+  blessDone = false;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { showAllBlessing(); return; }
+  let i = 0;
+  const typeNext = () => {
+    if (!blessOpen) return;
+    if (i >= blessQueue.length) {
+      if (blessCursor) { blessCursor.remove(); blessCursor = null; }
+      let si = 0;
+      const signNext = () => {
+        if (!blessOpen) return;
+        if (si >= blessSignChars.length) { blessDone = true; return; }
+        blessSignChars[si++].classList.add('on');
+        blessTimer = setTimeout(signNext, 140);
+      };
+      blessTimer = setTimeout(signNext, 420);
+      return;
+    }
+    const item = blessQueue[i++];
+    item.el.classList.add('on');
+    if (!blessCursor) {
+      blessCursor = document.createElement('span');
+      blessCursor.className = 'bl-caret'; blessCursor.setAttribute('aria-hidden', 'true');
+    }
+    item.el.parentElement.appendChild(blessCursor);
+    blessTimer = setTimeout(typeNext, item.wait);
+  };
+  typeNext();
+}
+function openBlessing() {
+  if (blessOpen) return;
+  toggleSpell(false); exitDraw();
+  blessOpen = true;
+  blessBtn.classList.remove('hint'); blessBtn.classList.add('on');
+  blessEl.classList.add('show'); blessEl.setAttribute('aria-hidden', 'false');
+  startBlessing();
+  setTimeout(() => {
+    if (blessOpen && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) blessClose.focus({ preventScroll: true });
+  }, 60);
+}
+function closeBlessing() {
+  if (!blessOpen) return;
+  blessOpen = false;
+  clearTimeout(blessTimer);
+  blessEl.classList.remove('show'); blessEl.setAttribute('aria-hidden', 'true');
+  blessBtn.classList.remove('on');
+  if (blessCursor) { blessCursor.remove(); blessCursor = null; }
+  if (document.activeElement === blessClose) blessBtn.focus({ preventScroll: true });
+}
+buildBlessing();
+blessBtn.addEventListener('click', openBlessing);
+blessClose.addEventListener('click', closeBlessing);
+blessEl.addEventListener('click', (e) => { if (e.target === blessEl) closeBlessing(); });
+blessCard.addEventListener('click', (e) => {
+  if (e.target.closest && e.target.closest('#blessClose')) return;
+  if (!blessDone) showAllBlessing(); else closeBlessing();
+});
+setTimeout(() => {
+  if (!blessOpen) {
+    blessBtn.classList.add('hint');
+    setTimeout(() => blessBtn.classList.remove('hint'), 5600);
+  }
+}, 2200);
+
+window.__tree = { audio: audioState, setMode, fireworks, controls, camera, starRoot, show: () => SHOW, mode: () => modeTo, spellText, drawPath, hop, pushAt, pickAt, frogs, openBlessing, closeBlessing, skipBlessing: showAllBlessing, blessingText: () => blessLinesEl.textContent, blessingSignature: () => blessSignEl.textContent, frogScreen: (i) => { world.updateMatrixWorld(); _w.copy(frogs[i].position).applyMatrix4(world.matrixWorld).project(camera); return [(_w.x + 1) * 0.5 * innerWidth, (1 - _w.y) * 0.5 * innerHeight]; } };
 
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();

@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "build": "python build.py",
-    "test": "node tests/smoke.test.js && node tests/interact.test.js && node tests/audio.test.js"
+    "test": "node tests/smoke.test.js && node tests/interact.test.js && node tests/blessing.test.js && node tests/audio.test.js"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",

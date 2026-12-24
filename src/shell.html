@@ -44,15 +44,61 @@ html,body{margin:0;height:100%;overflow:hidden;background:#03050b;color:#fff;fon
 #drawClose{width:30px;height:30px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
 #drawClose svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 @media (max-width:420px){.play{right:10px}.pbtn{height:32px;padding:0 10px 0 8px;font-size:12px}#modeLabel{bottom:calc(122px + env(safe-area-inset-bottom))}}
+.pbtn.hint{animation:blessHint 2.6s ease-in-out 2}
+@keyframes blessHint{0%,100%{box-shadow:0 0 0 rgba(255,196,80,0)}50%{box-shadow:0 0 18px rgba(255,196,80,.4);color:#fff}}
+.blessing{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(900px 640px at 50% 42%,rgba(18,34,30,.3),rgba(2,6,10,.76));opacity:0;visibility:hidden;pointer-events:none;transition:opacity .35s ease,visibility .35s}
+.blessing.show{opacity:1;visibility:visible;pointer-events:auto}
+.bless-card{position:relative;width:min(590px,100%);max-height:calc(100dvh - 48px);overflow:auto;box-sizing:border-box;padding:30px 36px 28px;border-radius:24px;border:1px solid rgba(255,215,130,.34);background:linear-gradient(155deg,rgba(24,34,30,.95),rgba(8,13,18,.97) 58%,rgba(12,17,16,.96));box-shadow:0 26px 80px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.08);color:#f4ead5;transform:translateY(14px) scale(.98);transition:transform .4s cubic-bezier(.2,.7,.2,1);-webkit-overflow-scrolling:touch}
+.blessing.show .bless-card{transform:none}
+.bless-card:before{content:"";position:absolute;left:36px;right:36px;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,221,153,.75),transparent)}
+.bless-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.bless-title{display:flex;align-items:center;gap:9px;color:#ffd77a;font-size:13px;letter-spacing:3px}
+.bless-title svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round}
+.bless-close{width:32px;height:32px;border-radius:50%;border:0;background:rgba(255,255,255,.08);color:rgba(255,255,255,.72);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;transition:background .2s,color .2s}
+.bless-close:hover{background:rgba(255,255,255,.15);color:#fff}
+.bless-close svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.bless-rule{height:1px;background:linear-gradient(90deg,rgba(255,215,130,.55),rgba(255,215,130,.05));margin:0 0 22px}
+.bless-lines{font-family:"Songti SC","STSong","Noto Serif SC","Source Han Serif SC",SimSun,serif;font-size:18px;line-height:2.05;letter-spacing:1.2px;min-height:200px}
+.bl-line{min-height:2.05em}
+.bl-line.wish{color:#ffd77a;font-size:21px;letter-spacing:4px;margin-top:14px;line-height:1.6}
+.bl-sign{display:block;margin-top:18px;text-align:right;color:#ffd77a;font-size:17px;letter-spacing:5px;min-height:1.6em;font-family:"Songti SC","STSong","Noto Serif SC","Source Han Serif SC",SimSun,serif}
+.bl-ch,.bl-sign-ch{opacity:0;transition:opacity .08s linear}
+.bl-ch.on,.bl-sign-ch.on{opacity:1}
+.bl-caret{display:inline-block;width:2px;height:1.08em;margin-left:2px;vertical-align:-.16em;background:#ffd77a;opacity:.85;animation:caretBlink 1s steps(1) infinite}
+@keyframes caretBlink{50%{opacity:0}}
+@media (max-width:520px){
+ .blessing{align-items:flex-end;padding:0}
+ .bless-card{width:100%;max-height:min(82dvh,660px);border-radius:24px 24px 0 0;padding:26px 24px calc(24px + env(safe-area-inset-bottom));transform:translateY(24px)}
+ .bless-lines{font-size:16px;line-height:2;letter-spacing:.8px;min-height:180px}
+ .bl-line.wish{font-size:19px;letter-spacing:3px}
+ .bl-sign{font-size:16px}
+ .pbtn{padding:0 9px 0 7px;gap:4px}
+}
+@media (prefers-reduced-motion:reduce){
+ .blessing,.bless-card,.bl-ch,.bl-sign-ch{transition:none}
+ .bl-caret,.pbtn.hint{animation:none}
+}
 </style></head><body>
 <div id="stage"></div><div id="loading">正在点亮……</div>
 <div id="modeLabel"></div>
+<div id="blessing" class="blessing" role="dialog" aria-modal="true" aria-labelledby="blessTitle" aria-hidden="true">
+ <div class="bless-card" id="blessCard">
+  <div class="bless-head">
+   <div class="bless-title" id="blessTitle"><svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6.1.8-4.4 4.3 1.1 6.1L12 16.9 6.6 19.8l1.1-6.1L3.3 9.4l6.1-.8z"/></svg><span>一份小礼物</span></div>
+   <button class="bless-close" id="blessClose" type="button" aria-label="关闭祝福" title="关闭（Esc）"><svg viewBox="0 0 16 16"><path d="M3 3l10 10M13 3L3 13"/></svg></button>
+  </div>
+  <div class="bless-rule"></div>
+  <div class="bless-lines" id="blessLines" aria-live="polite"></div>
+  <div class="bl-sign" id="blessSign" aria-label="署名 巧玲"></div>
+ </div>
+</div>
 <canvas id="drawCv"></canvas>
 <div id="drawUi"><span>在屏幕上画一笔</span><button id="drawClose" aria-label="退出画画" title="退出（Esc）"><svg viewBox="0 0 16 16"><path d="M3 3l10 10M13 3L3 13"/></svg></button></div>
 <div id="spellPanel"><span class="spellTip">最多 8 个字 <b id="spellCount">0/8</b></span><input id="spellInput" type="text" placeholder="想让猫咪拼什么" autocomplete="off" enterkeyhint="done"><button id="spellGo">拼字</button></div>
 <div class="play">
  <button class="pbtn" id="spellBtn" title="拼字" aria-label="拼字"><svg viewBox="0 0 24 24"><path d="M4 19L10 5h1l6 14"/><path d="M6.6 14h7.8"/><path d="M19 9v10"/></svg>拼字</button>
  <button class="pbtn" id="drawBtn" title="画画" aria-label="画画"><svg viewBox="0 0 24 24"><path d="M4 20c2-1 3.5-1 5-3L18.5 7.5a2.1 2.1 0 0 0-3-3L6 14c-2 1.5-2 3-2 6z"/><path d="M14 6l4 4"/></svg>画画</button>
+ <button class="pbtn" id="blessBtn" title="祝福" aria-label="祝福"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M4 7l8 6 8-6"/></svg>祝福</button>
 </div>
 <div class="bar">
  <button class="btn on" data-mode="tree" title="圣诞树" aria-label="圣诞树"><svg viewBox="0 0 24 24"><path d="M12 3l-5 6h3l-4 5h3.5L5 18h14l-4.5-4H18l-4-5h3z"/><path d="M12 18v3"/></svg></button>
